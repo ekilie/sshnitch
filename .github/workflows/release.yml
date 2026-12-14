@@ -1,0 +1,49 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.17.1
+
+      - name: Test
+        run: zig build test --summary all
+
+      - name: Build static musl binaries
+        run: |
+          mkdir -p dist
+          for arch in x86_64 aarch64; do
+            zig build -Dtarget="${arch}-linux-musl" -Doptimize=small --prefix "build/${arch}"
+            cp "build/${arch}/bin/sshnitch" "dist/sshnitch-linux-${arch}"
+          done
+
+      - name: Checksums
+        working-directory: dist
+        run: |
+          for f in sshnitch-linux-*; do
+            sha256sum "$f" > "$f.sha256"
+          done
+          cat ./*.sha256
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/sshnitch-linux-x86_64
+            dist/sshnitch-linux-x86_64.sha256
+            dist/sshnitch-linux-aarch64
+            dist/sshnitch-linux-aarch64.sha256
+          generate_release_notes: true
