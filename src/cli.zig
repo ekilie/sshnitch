@@ -31,6 +31,7 @@ const InitOptions = struct {
     topic: ?[]const u8 = null,
     token: ?[]const u8 = null,
     attachment: ?[]const u8 = config.default_attachment_url,
+    priority: ?u8 = null,
     mode: Mode = .pam,
     force: bool = false,
     dry_run: bool = false,
@@ -128,6 +129,11 @@ fn cmdInitImpl(
             opts.attachment = if (value.len == 0) null else value;
             continue;
         }
+        if (try optValue(args, &i, "--priority")) |value| {
+            opts.priority = std.fmt.parseInt(u8, value, 10) catch
+                return error.InvalidPriority;
+            continue;
+        }
         if (try optValue(args, &i, "--ignore")) |value| {
             try ignore.append(gpa, value);
             continue;
@@ -173,8 +179,10 @@ fn cmdInitImpl(
         .ntfy_url = url,
         .token = opts.token,
         .attachment = opts.attachment,
+        .priority = opts.priority,
         .ignore_ips = if (ignore.items.len != 0) ignore.items else config.default_ignore_ips,
     };
+    try config.validate(cfg);
     const json = try config.toJson(gpa, cfg);
     defer gpa.free(json);
 
@@ -216,6 +224,11 @@ fn cmdInitImpl(
     try out.print("attach   {s}\n", .{
         if (opts.attachment) |attachment| attachment else "none",
     });
+    if (opts.priority) |priority| {
+        try out.print("priority {d}\n", .{priority});
+    } else {
+        try out.print("priority default\n", .{});
+    }
     if (ensured.changed) {
         try out.print("hook     {s} ({s})\n", .{ hook_path, @tagName(opts.mode) });
     } else {
@@ -250,6 +263,7 @@ fn cmdTestImpl(
     var user_override: ?[]const u8 = null;
     var ip_override: ?[]const u8 = null;
     var hostname_override: ?[]const u8 = null;
+    var priority_override: ?u8 = null;
     var config_path: []const u8 = config.default_path;
 
     var i: usize = 0;
@@ -265,6 +279,11 @@ fn cmdTestImpl(
         }
         if (try optValue(args, &i, "--ip")) |value| {
             ip_override = value;
+            continue;
+        }
+        if (try optValue(args, &i, "--priority")) |value| {
+            priority_override = std.fmt.parseInt(u8, value, 10) catch
+                return error.InvalidPriority;
             continue;
         }
         if (try optValue(args, &i, "--hostname")) |value| {
@@ -289,7 +308,9 @@ fn cmdTestImpl(
         else => return err,
     };
     defer loaded.deinit();
-    const cfg = loaded.value();
+    var cfg = loaded.value();
+    if (priority_override) |priority| cfg.priority = priority;
+    try config.validate(cfg);
 
     var host_buffer: [std.posix.HOST_NAME_MAX]u8 = undefined;
     const hostname = hostname_override orelse
@@ -362,6 +383,11 @@ fn cmdStatusImpl(
         try out.print("  attach   {s}\n", .{
             if (cfg.attachment) |attachment| attachment else "none",
         });
+        if (cfg.priority) |priority| {
+            try out.print("  priority {d}\n", .{priority});
+        } else {
+            try out.print("  priority default\n", .{});
+        }
         try out.print("  token    {s}\n", .{if (cfg.token != null) "set" else "not set"});
         try out.print("  ignore   {d} address rule(s), {d} user rule(s)\n", .{
             cfg.ignore_ips.len,
@@ -502,6 +528,7 @@ fn initUsage(out: *Writer) void {
         \\  --token <token>    bearer token for protected topics
         \\  --attachment <url> image attached to alerts (default: project banner)
         \\  --no-attachment    publish text-only alerts
+        \\  --priority <1-5>   ntfy priority (default: server default)
         \\  --mode <pam|sshrc> hook style to install (default pam)
         \\  --ignore <ip/cidr> repeatable; skip alerts for this address
         \\  --binary <path>    installed binary path (default /usr/local/bin/sshnitch)
@@ -520,6 +547,7 @@ fn testUsage(out: *Writer) void {
         \\  --user <name>     username to show in the test message
         \\  --ip <addr>       address to show in the test message
         \\  --hostname <name> hostname to show (default: this machine)
+        \\  --priority <1-5>   override ntfy priority for this message
         \\  --config <path>   config path (default /etc/sshnitch/config.json)
         \\
     , .{}) catch {};
