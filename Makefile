@@ -5,7 +5,8 @@
 #   make test                               unit tests
 #   make dist                               static linux binaries + checksums
 #   make install                            install to $(PREFIX)/bin
-#   make release VERSION=0.1.1              bump, test, commit, tag, push
+#   make release                            auto-bump patch, test, commit, tag, push
+#   make release VERSION=0.2.0              release an explicit version
 #
 # `make release` never force-pushes and refuses to run on a dirty tree or a
 # branch other than main. Pushing the tag is what starts the Release workflow.
@@ -60,11 +61,11 @@ clean: ## Remove build output
 version: ## Print the current version
 	@echo $(CURRENT_VERSION)
 
-release: ## Bump/test/commit/tag/push a release (VERSION=x.y.z)
+release: ## Auto-bump patch and publish (or VERSION=x.y.z)
 	@set -eu; \
 	version="$(VERSION)"; \
 	current="$(CURRENT_VERSION)"; \
-	if [ -z "$$version" ]; then version="$$current"; fi; \
+	if [ -z "$$version" ]; then 		version=$$(echo "$$current" | awk -F. '{print $$1"."$$2"."$$3+1}'); 	fi; \
 	tag="v$$version"; \
 	echo "sshnitch release: $$tag (current $$current)"; \
 	echo "$$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$$' || { \

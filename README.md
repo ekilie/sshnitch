@@ -172,7 +172,8 @@ make install
 Releases are cut from `main` with a clean tree:
 
 ```sh
-make release VERSION=0.1.1
+make release            # bumps the patch, e.g. 0.1.0 -> 0.1.1
+make release VERSION=0.2.0
 ```
 
 That updates `build.zig.zon` and the `--version` string, runs the tests, commits
