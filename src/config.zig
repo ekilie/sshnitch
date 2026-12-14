@@ -10,6 +10,9 @@ pub const default_server = "https://ntfy.sh";
 pub const default_tags = "key,shield";
 pub const default_timeout_seconds: u32 = 15;
 
+/// High, not urgent: logins should surface without bypassing Do Not Disturb.
+pub const default_priority: u8 = 4;
+
 /// Image attached to every alert by default. ntfy's `Attach` header fetches
 /// this server-side, so alerts carry a recognisable banner without bloating
 /// the binary. Override per install with `--attachment`, disable with
@@ -49,7 +52,7 @@ pub const Config = struct {
     /// ntfy "Tags" header; emoji shortcodes render nicely in the app.
     tags: []const u8 = default_tags,
     /// ntfy priority, 1 (min) to 5 (max). null leaves the server default.
-    priority: ?u8 = null,
+    priority: ?u8 = default_priority,
     /// Hard upper bound on how long a notification attempt may take.
     timeout_seconds: u32 = default_timeout_seconds,
 };
@@ -279,4 +282,10 @@ test "disabling the attachment survives a json round trip" {
     var loaded = try parse(std.testing.allocator, json);
     defer loaded.deinit();
     try std.testing.expectEqual(@as(?[]const u8, null), loaded.value().attachment);
+}
+
+test "priority defaults to high" {
+    var loaded = try parse(std.testing.allocator, "{\"ntfy_url\":\"https://ntfy.sh/x\"}");
+    defer loaded.deinit();
+    try std.testing.expectEqual(@as(?u8, default_priority), loaded.value().priority);
 }

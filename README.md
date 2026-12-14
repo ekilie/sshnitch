@@ -86,7 +86,7 @@ sudo sshnitch test [--user <name>] [--ip <addr>] [--hostname <name>]
 | `--token <token>` | bearer token for protected topics |
 | `--attachment <url>` | image attached to alerts (default: project banner) |
 | `--no-attachment` | text-only alerts |
-| `--priority <1-5>` | ntfy priority (default: server default) |
+| `--priority <1-5>` | ntfy priority (default: `4`, high) |
 | `--mode <pam\|sshrc>` | hook style to install (default `pam`) |
 | `--ignore <ip/cidr>` | repeatable; skip alerts from this address |
 | `--binary <path>` | installed binary path (default `/usr/local/bin/sshnitch`) |
@@ -104,7 +104,7 @@ Useful for checking firewall rules and tokens.
 
 ```sh
 sudo sshnitch test
-sudo sshnitch test --user deploy --ip 0.0.0.0 --hostname web-01 --priority 3
+sudo sshnitch test --user deploy --ip 0.0.0.0 --hostname web-01 --priority 4
 ```
 
 ### status
@@ -124,7 +124,7 @@ and the current privilege level.
   "ignore_ips": ["127.0.0.1", "::1", "localhost", "10.0.0.0/8"],
   "ignore_users": [],
   "tags": "key,shield",
-  "priority": null,
+  "priority": 4,
   "timeout_seconds": 15
 }
 ```
@@ -132,9 +132,10 @@ and the current privilege level.
 - `ntfy_url` is the full endpoint, server **and** topic.
 - `attachment` is fetched server-side by ntfy via the `Attach` header. Set it
   to `null` for text-only alerts.
-- `priority` is `1` (min) through `5` (max). For routine logins `3` (the
-  server default) is the right choice; `4` is a heads-up; `5` is urgent and can
-  bypass Android's Do Not Disturb, so it is a poor fit for every login.
+- `priority` is `1` (min) through `5` (max) and defaults to `4` (high).
+  `3` is a normal notification; `5` is urgent and bypasses Android's Do Not
+  Disturb, so it is a poor fit for every login. Use `"priority": null` to
+  fall back to the server default.
 - `ignore_ips` accepts exact addresses and CIDR blocks, IPv4 or IPv6.
 - `timeout_seconds` arms a hard watchdog (`alarm(2)`) in the detached child so a
   wedged connection cannot leave a process behind.
