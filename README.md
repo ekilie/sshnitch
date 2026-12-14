@@ -159,6 +159,28 @@ That appends `sshnitch hook >/dev/null 2>&1` to `/etc/ssh/sshrc`. The explicit
 `hook` subcommand is deliberate: a bare `sshnitch` run inside an SSH shell must
 not be mistaken for a login.
 
+## Development
+
+```sh
+make            # list targets
+make test
+make fmt-check
+make dist       # static x86_64 + aarch64 binaries and checksums in dist/
+make install
+```
+
+Releases are cut from `main` with a clean tree:
+
+```sh
+make release VERSION=0.1.1
+```
+
+That updates `build.zig.zon` and the `--version` string, runs the tests, commits
+`chore(release): v0.1.1`, creates the annotated tag, and pushes both. Pushing
+the tag is what starts the Release workflow; `make release-watch` follows it.
+It refuses to run on a dirty tree, on another branch, or when the tag already
+exists.
+
 ## Security notes
 
 - The topic name is the secret. Use a long random one, and prefer a token for
