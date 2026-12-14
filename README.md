@@ -104,7 +104,7 @@ Useful for checking firewall rules and tokens.
 
 ```sh
 sudo sshnitch test
-sudo sshnitch test --user deploy --ip 0.0.0.0 --hostname web-01 --priority 5
+sudo sshnitch test --user deploy --ip 0.0.0.0 --hostname web-01 --priority 3
 ```
 
 ### status
@@ -132,8 +132,9 @@ and the current privilege level.
 - `ntfy_url` is the full endpoint, server **and** topic.
 - `attachment` is fetched server-side by ntfy via the `Attach` header. Set it
   to `null` for text-only alerts.
-- `priority` is `1` (min) through `5` (max); `4` is a sensible default for
-  logins, while `5` is urgent and can bypass Android's Do Not Disturb.
+- `priority` is `1` (min) through `5` (max). For routine logins `3` (the
+  server default) is the right choice; `4` is a heads-up; `5` is urgent and can
+  bypass Android's Do Not Disturb, so it is a poor fit for every login.
 - `ignore_ips` accepts exact addresses and CIDR blocks, IPv4 or IPv6.
 - `timeout_seconds` arms a hard watchdog (`alarm(2)`) in the detached child so a
   wedged connection cannot leave a process behind.
