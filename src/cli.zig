@@ -6,7 +6,7 @@ const notify = @import("notify.zig");
 const pam = @import("pam.zig");
 const fsx = @import("fsx.zig");
 
-pub const version = "0.1.0";
+pub const version = "0.1.1";
 
 const Writer = std.Io.Writer;
 const Environ = std.process.Environ.Map;
